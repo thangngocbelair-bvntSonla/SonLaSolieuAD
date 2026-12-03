@@ -22,7 +22,7 @@
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); font: 14px/1.5 Inter, "Segoe UI", Arial, sans-serif; color: var(--navy); }
     .wrap { max-width: 1360px; margin: 0 auto; padding: 20px 18px 48px; }
-    
+
     /* Auth Gate */
     .auth-gate {
       position: fixed; inset: 0; z-index: 9999; background: linear-gradient(135deg, #102a45 0%, #1a4e8a 100%);
@@ -93,15 +93,33 @@
     .section-head p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
     .section-body { padding: 14px 16px; }
 
-    /* Uploads */
-    .uploads { background: #478bd0; border-radius: 12px; padding: 12px; margin-bottom: 16px; color: #fff; }
-    .upload-header { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .05em; }
-    .upload-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
-    .uploads.collapsed .upload-grid { display: none; }
-    .uploadbox { background: #fbfcfe; border: 1px solid #dbe4ef; border-radius: 8px; padding: 10px 12px; color: var(--navy); }
-    .uploadbox label { display: block; font-size: 11px; font-weight: 800; color: #254866; margin-bottom: 6px; }
+    /* Modal / Drawer Cài đặt cho AD & Thư ký */
+    .settings-backdrop {
+      position: fixed; inset: 0; z-index: 9500; background: rgba(19, 46, 73, 0.48);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .settings-backdrop.open { display: flex; }
+    .settings-modal {
+      width: 100%; max-width: 820px; max-height: 90vh; overflow-y: auto;
+      background: #fff; border-radius: 14px; border: 1px solid var(--line);
+      box-shadow: 0 24px 60px rgba(19, 46, 73, 0.25);
+    }
+    .settings-head {
+      position: sticky; top: 0; z-index: 2; background: #eef4ff; border-bottom: 1px solid #dce6f2;
+      padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .settings-head h3 { margin: 0; font-size: 15px; color: var(--navy); }
+    .upload-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .uploadbox {
+      background: #f8fafc; border: 1px solid #dbe4ef; border-radius: 10px; padding: 12px;
+    }
+    .uploadbox label { display: block; font-size: 12px; font-weight: 800; color: #204568; margin-bottom: 6px; }
     .uploadbox input { width: 100%; font-size: 11px; }
-    .uploadstatus { font-size: 10px; color: var(--green); margin-top: 6px; font-weight: 600; }
+    .uploadstatus { font-size: 11px; color: var(--green); margin-top: 8px; font-weight: 600; line-height: 1.4; }
+    .sync-meta-box {
+      margin-top: 14px; padding: 12px 14px; background: #f3f8fe; border: 1px solid #d4e4f7;
+      border-radius: 10px; font-size: 12px; color: #24476a;
+    }
 
     /* Filters */
     .filters {
@@ -150,11 +168,6 @@
     .bar-track { height: 9px; background: #eef2f6; border-radius: 99px; overflow: hidden; margin-bottom: 4px; }
     .bar-fill-afyp { height: 100%; background: linear-gradient(90deg, #4a93d8, #1d5fb3); border-radius: 99px; }
     .bar-fill-peak { height: 100%; background: linear-gradient(90deg, #3bbd9b, #14845c); border-radius: 99px; }
-    .agent-link {
-      background: none; border: 0; padding: 0; color: #1660a8; font: 700 13px Inter, sans-serif;
-      cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: #aac8e6;
-    }
-    .agent-link:disabled { color: var(--navy); text-decoration: none; cursor: default; }
 
     /* Tables & Plan */
     .table-wrap { overflow-x: auto; }
@@ -207,15 +220,52 @@
       <button type="submit" class="auth-btn">Đăng nhập hệ thống</button>
       <div class="auth-err" id="loginError"></div>
       <div class="auth-demo">
-        <strong>Chế độ xem thử nhanh (khi chưa nối Firebase Config):</strong>
+        <strong>Xem thử nhanh phân quyền:</strong>
         <div class="demo-pills">
-          <button type="button" class="demo-pill" data-demo-role="AD">Xem vai trò AD</button>
-          <button type="button" class="demo-pill" data-demo-role="TB">Xem vai trò TB</button>
-          <button type="button" class="demo-pill" data-demo-role="TN">Xem vai trò TN</button>
-          <button type="button" class="demo-pill" data-demo-role="TVV">Xem vai trò TVV</button>
+          <button type="button" class="demo-pill" data-demo-role="AD">Vai trò AD</button>
+          <button type="button" class="demo-pill" data-demo-role="TB">Trưởng Ban</button>
+          <button type="button" class="demo-pill" data-demo-role="TN">Trưởng Nhóm</button>
+          <button type="button" class="demo-pill" data-demo-role="TVV">TVV</button>
         </div>
       </div>
     </form>
+  </div>
+
+  <!-- Cửa sổ Cài đặt (Chỉ AD & Thư ký mở được) — Chứa cập nhật APM01, KPI04, BC02 & lưu trữ lâu dài -->
+  <div class="settings-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-modal">
+      <div class="settings-head">
+        <div>
+          <h3 id="settingsTitle">⚙️ Cài đặt &amp; Đồng bộ dữ liệu (APM01 · KPI04 · BC02)</h3>
+          <div style="font-size:11px;color:var(--muted);">Lưu lâu dài trên Cloud Firestore (dùng chung project với Web Lịch hoạt động)</div>
+        </div>
+        <button type="button" class="btn-outline" id="closeSettings">Đóng</button>
+      </div>
+      <div class="section-body">
+        <div class="upload-grid">
+          <div class="uploadbox">
+            <label for="apmFile">1. Cập nhật danh sách APM01</label>
+            <input id="apmFile" type="file" accept=".xlsx,.xls">
+            <div class="uploadstatus" id="apmStatus">Chưa nạp file mới trên phiên này.</div>
+          </div>
+          <div class="uploadbox">
+            <label for="kpiFile">2. Cập nhật số liệu KPI04</label>
+            <input id="kpiFile" type="file" accept=".xlsx,.xls">
+            <div class="uploadstatus" id="kpiStatus">Chưa nạp file mới trên phiên này.</div>
+          </div>
+          <div class="uploadbox">
+            <label for="bc02File">3. Cập nhật số liệu BC02</label>
+            <input id="bc02File" type="file" accept=".xlsx,.xls">
+            <div class="uploadstatus" id="bc02Status">Chưa nạp file mới trên phiên này.</div>
+          </div>
+        </div>
+
+        <div class="sync-meta-box">
+          <strong>Cơ chế lưu trữ lâu dài giống Web Lịch hoạt động:</strong>
+          <div id="cloudSyncSummary" style="margin-top:4px;">Đang sử dụng bộ lưu trữ Cloud Firestore (collection <code>kpi_store</code>) theo từng hạng mục để giữ bền vững qua các lần tải lại trang và trên mọi thiết bị.</div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <main class="wrap" id="appMain" hidden>
@@ -223,38 +273,14 @@
       <div>
         <div class="brand">BẢO VIỆT NHÂN THỌ SƠN LA · PHÒNG PTKD 3</div>
         <h1>TRA CỨU KẾT QUẢ KINH DOANH</h1>
-        <div class="sub" id="syncStatusSub">APM01 · KPI04 · BC02 · Đồng bộ dữ liệu tập trung</div>
+        <div class="sub" id="syncStatusSub">APM01 · KPI04 · BC02 · Đồng bộ dữ liệu lâu dài</div>
       </div>
       <div class="user-bar">
         <span class="role-badge" id="userRoleBadge">Đang tải...</span>
+        <button type="button" class="btn-outline" id="openSettings" hidden>⚙️ Cài đặt &amp; Nạp dữ liệu</button>
         <button type="button" class="btn-outline" id="btnLogout">Đăng xuất</button>
       </div>
     </header>
-
-    <!-- Khu vực nạp file (Chỉ AD & Thư ký thấy) -->
-    <section class="uploads" id="uploadsPanel">
-      <div class="upload-header">
-        <span>NẠP / CẬP NHẬT DỮ LIỆU CHUNG (TỰ ĐỘNG LƯU LÊN CLOUD)</span>
-        <button type="button" class="btn-outline" id="toggleUploads">Ẩn khu vực nạp file</button>
-      </div>
-      <div class="upload-grid">
-        <div class="uploadbox">
-          <label for="apmFile">1. Cập nhật danh sách APM01</label>
-          <input id="apmFile" type="file" accept=".xlsx,.xls">
-          <div class="uploadstatus" id="apmStatus">Sẵn sàng đồng bộ danh sách nhân sự.</div>
-        </div>
-        <div class="uploadbox">
-          <label for="kpiFile">2. Cập nhật số liệu KPI04</label>
-          <input id="kpiFile" type="file" accept=".xlsx,.xls">
-          <div class="uploadstatus" id="kpiStatus">Sẵn sàng đồng bộ doanh số phát hành.</div>
-        </div>
-        <div class="uploadbox">
-          <label for="bc02File">3. Cập nhật số liệu BC02 (Tạm thu)</label>
-          <input id="bc02File" type="file" accept=".xlsx,.xls">
-          <div class="uploadstatus" id="bc02Status">Sẵn sàng đồng bộ số liệu tháng xét.</div>
-        </div>
-      </div>
-    </section>
 
     <!-- Bộ lọc phạm vi -->
     <section class="filters">
@@ -285,7 +311,7 @@
     <!-- 4 Thẻ chỉ số tổng quan theo đúng quyền -->
     <section class="cards" id="kpiCards"></section>
 
-    <!-- BẢNG XẾP HẠNG TOP 10 (3 CẤP: PHÒNG / BAN / NHÓM - MỞ CHO TẤT CẢ CẤP) -->
+    <!-- BẢNG XẾP HẠNG TOP 10 (3 CẤP: PHÒNG / BAN / NHÓM - TẤT CẢ CẤP ĐỀU XEM ĐƯỢC) -->
     <section class="section" id="top10Section">
       <div class="section-head">
         <div>
@@ -308,12 +334,12 @@
       <div id="top10List"></div>
     </section>
 
-    <!-- Kế hoạch AFYP (AD/Thư ký chỉnh sửa & lưu Cloud; TB/TN xem) -->
+    <!-- Kế hoạch AFYP -->
     <section class="section" id="planSection">
       <div class="section-head">
         <div>
           <h2>Kế hoạch Kinh doanh AFYP (Triệu đồng)</h2>
-          <p>Lưu đồng bộ trên Cloud theo AD và năm; tất cả thiết bị xem chung một kế hoạch chuẩn.</p>
+          <p>Lưu đồng bộ lâu dài trên Cloud theo AD và năm; tất cả thiết bị xem chung một kế hoạch chuẩn.</p>
         </div>
         <button type="button" class="btn-outline" id="togglePlan">Thu gọn</button>
       </div>
@@ -330,7 +356,7 @@
       </div>
     </section>
 
-    <!-- Chỉ số thưởng dự kiến (Ẩn với TVV để bảo mật thông tin thu nhập cá nhân khác) -->
+    <!-- Chỉ số thưởng dự kiến (Ẩn với TVV) -->
     <section class="section" id="rewardSection">
       <div class="section-head">
         <div>
@@ -340,12 +366,6 @@
         <button type="button" class="btn-green" id="exportRewardsBtn">Xuất Excel thưởng dự kiến</button>
       </div>
       <div class="section-body">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="rewardTabs">
-          <button type="button" class="top10-tab active" data-reward-tab="monthly">Thưởng Tháng</button>
-          <button type="button" class="top10-tab" data-reward-tab="quarter">Thưởng Quý</button>
-          <button type="button" class="top10-tab" data-reward-tab="annual">Thưởng Năm (T13)</button>
-          <button type="button" class="top10-tab" data-reward-tab="new">Thưởng TVV Mới</button>
-        </div>
         <div class="table-wrap" id="rewardTable"></div>
       </div>
     </section>
@@ -370,9 +390,6 @@
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    // 1. CẤU HÌNH FIREBASE (Dán đúng config từ dự án lichhoatdongbvntsl của anh)
-    // =========================================================================
     const FIREBASE_CONFIG = {
       apiKey: "YOUR_API_KEY",
       authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
@@ -390,9 +407,6 @@
       db = getFirestore(app);
     }
 
-    // =========================================================================
-    // 2. DỮ LIỆU MẪU KHỞI TẠO (Tự động thay thế khi tải dữ liệu từ Firestore)
-    // =========================================================================
     const SAMPLE_ROSTER = [
       { code: "SL00101", name: "Nguyễn Văn An", ad: "AD Nghĩa", ban: "Ban Tây Bắc Khởi Nguyên", group: "Nhóm Lộc Phát", status: "Hoạt động", startDate: "2024-03-15" },
       { code: "SL00102", name: "Trần Thị Bình", ad: "AD Nghĩa", ban: "Ban Tây Bắc Khởi Nguyên", group: "Nhóm Lộc Phát", status: "Hoạt động", startDate: "2026-09-01" },
@@ -417,9 +431,9 @@
       kpiMonths: { "2026-11": SAMPLE_SALES.filter(x => x.date.startsWith("2026-11")) },
       bc02Months: { "2026-12": SAMPLE_SALES.filter(x => x.date.startsWith("2026-12")) },
       adPlans: { "AD Nghĩa_2026": [600,650,700,720,750,800,780,820,850,900,950,1100].map(v => v * 1000000) },
+      metaInfo: { apm: "", kpi: "", bc02: "" },
       profile: { role: "AD", name: "AD Nguyễn Trọng Nghĩa", adName: "AD Nghĩa", ban: "", nhom: "", maTv: "" },
-      top10Level: "PHONG", // PHONG | BAN | NHOM
-      rewardTab: "monthly"
+      top10Level: "PHONG"
     };
 
     const fmt = n => new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0));
@@ -430,9 +444,6 @@
       return `Tháng ${Number(m)}/${y}`;
     };
 
-    // =========================================================================
-    // 3. LƯU TRỮ & ĐỒNG BỘ CLOUD FIRESTORE (TRÁNH NẠP ĐI NẠP LẠI)
-    // =========================================================================
     async function saveCloudDoc(docId, data) {
       if (!["AD", "THU_KY"].includes(STATE.profile.role)) return;
       if (!db) {
@@ -446,18 +457,36 @@
       }, { merge: true });
     }
 
+    function formatTs(ts) {
+      if (!ts) return "";
+      const d = ts.toDate ? ts.toDate() : new Date(ts);
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleString("vi-VN");
+    }
+
     async function loadCloudData() {
       if (!db) {
         const apm = JSON.parse(localStorage.getItem("bv_cloud_apm01") || "null");
         const kpi = JSON.parse(localStorage.getItem("bv_cloud_kpi_months") || "null");
         const bc02 = JSON.parse(localStorage.getItem("bv_cloud_bc02_months") || "null");
         const plans = JSON.parse(localStorage.getItem("bv_cloud_ad_plans") || "null");
-        if (apm?.roster?.length) STATE.roster = apm.roster;
-        if (kpi?.months) STATE.kpiMonths = kpi.months;
-        if (bc02?.months) STATE.bc02Months = bc02.months;
+        if (apm?.roster?.length) {
+          STATE.roster = apm.roster;
+          STATE.metaInfo.apm = `${apm.fileName || "Dữ liệu lưu"} (${apm.roster.length} TVV)`;
+        }
+        if (kpi?.months) {
+          STATE.kpiMonths = kpi.months;
+          STATE.metaInfo.kpi = `${kpi.fileName || "Dữ liệu lưu"} (${Object.keys(kpi.months).length} tháng)`;
+        }
+        if (bc02?.months) {
+          STATE.bc02Months = bc02.months;
+          STATE.metaInfo.bc02 = `${bc02.fileName || "Dữ liệu lưu"}`;
+        }
         if (plans?.plans) STATE.adPlans = plans.plans;
+        updateSyncLabels();
         return;
       }
+
       const [sApm, sKpi, sBc02, sPlans] = await Promise.all([
         getDoc(doc(db, "kpi_store", "apm01")),
         getDoc(doc(db, "kpi_store", "kpi_months")),
@@ -466,24 +495,33 @@
       ]);
       if (sApm.exists() && sApm.data().roster?.length) {
         STATE.roster = sApm.data().roster;
-        document.getElementById("apmStatus").textContent = `Đã đồng bộ APM01 (${STATE.roster.length} TVV · ${sApm.data().fileName || "Cloud"})`;
+        STATE.metaInfo.apm = `${sApm.data().fileName || "APM01"} · ${STATE.roster.length} TVV (${formatTs(sApm.data().updatedAt)})`;
       }
       if (sKpi.exists() && sKpi.data().months) {
         STATE.kpiMonths = sKpi.data().months;
-        document.getElementById("kpiStatus").textContent = `Đã đồng bộ KPI04 (${Object.keys(STATE.kpiMonths).length} tháng trên Cloud)`;
+        STATE.metaInfo.kpi = `${sKpi.data().fileName || "KPI04"} · ${Object.keys(STATE.kpiMonths).length} tháng (${formatTs(sKpi.data().updatedAt)})`;
       }
       if (sBc02.exists() && sBc02.data().months) {
         STATE.bc02Months = sBc02.data().months;
-        document.getElementById("bc02Status").textContent = `Đã đồng bộ BC02 (${Object.keys(STATE.bc02Months).length} kỳ trên Cloud)`;
+        STATE.metaInfo.bc02 = `${sBc02.data().fileName || "BC02"} (${formatTs(sBc02.data().updatedAt)})`;
       }
       if (sPlans.exists() && sPlans.data().plans) {
         STATE.adPlans = sPlans.data().plans;
       }
+      updateSyncLabels();
     }
 
-    // =========================================================================
-    // 4. ĐỌC FILE EXCEL (APM01, KPI04, BC02) VÀ ĐẨY LÊN CLOUD
-    // =========================================================================
+    function updateSyncLabels() {
+      if (STATE.metaInfo.apm) document.getElementById("apmStatus").textContent = "Đã lưu lâu dài: " + STATE.metaInfo.apm;
+      if (STATE.metaInfo.kpi) document.getElementById("kpiStatus").textContent = "Đã lưu lâu dài: " + STATE.metaInfo.kpi;
+      if (STATE.metaInfo.bc02) document.getElementById("bc02Status").textContent = "Đã lưu lâu dài: " + STATE.metaInfo.bc02;
+
+      const parts = [STATE.metaInfo.apm, STATE.metaInfo.kpi, STATE.metaInfo.bc02].filter(Boolean);
+      document.getElementById("cloudSyncSummary").textContent = parts.length
+        ? "Dữ liệu đang lưu lâu dài trên Cloud: " + parts.join(" | ")
+        : "Chưa có file mới nào nạp đè; hệ thống đang dùng bộ dữ liệu khởi tạo và sẵn sàng lưu lâu dài khi anh nạp file trong Cài đặt.";
+    }
+
     function parseDateStr(v) {
       if (!v) return "";
       if (typeof v === "number") {
@@ -536,8 +574,9 @@
 
       if (parsed.length) {
         STATE.roster = parsed;
+        STATE.metaInfo.apm = `${file.name} · ${parsed.length} TVV`;
         await saveCloudDoc("apm01", { roster: parsed, fileName: file.name });
-        document.getElementById("apmStatus").textContent = `Đã lưu Cloud: ${parsed.length} TVV từ ${file.name}`;
+        updateSyncLabels();
         initFilters();
         renderAll();
       }
@@ -564,8 +603,9 @@
       }
       if (count) {
         STATE.kpiMonths = byMonth;
+        STATE.metaInfo.kpi = `${file.name} · ${count} dòng`;
         await saveCloudDoc("kpi_months", { months: byMonth, fileName: file.name });
-        document.getElementById("kpiStatus").textContent = `Đã lưu Cloud: ${count} dòng KPI04 (${file.name})`;
+        updateSyncLabels();
         initFilters();
         renderAll();
       }
@@ -591,16 +631,14 @@
       }
       if (count) {
         STATE.bc02Months = byMonth;
+        STATE.metaInfo.bc02 = `${file.name} · ${count} dòng`;
         await saveCloudDoc("bc02_months", { months: byMonth, fileName: file.name });
-        document.getElementById("bc02Status").textContent = `Đã lưu Cloud: ${count} dòng BC02 (${file.name})`;
+        updateSyncLabels();
         initFilters();
         renderAll();
       }
     });
 
-    // =========================================================================
-    // 5. TỔNG HỢP SỐ LIỆU & PHÂN QUYỀN (AD / THƯ KÝ / TB / TN / TVV)
-    // =========================================================================
     function getAllMonths() {
       const set = new Set([...Object.keys(STATE.kpiMonths), ...Object.keys(STATE.bc02Months), "2026-12"]);
       return [...set].sort();
@@ -646,8 +684,8 @@
       const role = p.role;
       const isFull = ["AD", "THU_KY"].includes(role);
 
-      // Khu vực nạp file & lưu kế hoạch
-      document.getElementById("uploadsPanel").hidden = !isFull;
+      document.getElementById("openSettings").hidden = !isFull;
+      if (!isFull) document.getElementById("settingsModal").classList.remove("open");
       document.getElementById("savePlan").hidden = !isFull;
       document.getElementById("rewardSection").hidden = role === "TVV";
 
@@ -691,9 +729,6 @@
       }
     }
 
-    // =========================================================================
-    // 6. BẢNG XẾP HẠNG TOP 10 (3 CẤP: PHÒNG / BAN / NHÓM - TẤT CẢ CẤP ĐỀU XEM ĐƯỢC)
-    // =========================================================================
     function renderTop10() {
       const ym = document.getElementById("period").value;
       const sales = getMonthSales(ym);
@@ -779,9 +814,6 @@
       }).join("");
     }
 
-    // =========================================================================
-    // 7. KẾ HOẠCH AFYP, THƯỞNG DỰ KIẾN & BẢNG CHI TIẾT THEO PHẠM VI QUYỀN
-    // =========================================================================
     function renderPlanSection() {
       const ad = document.getElementById("adReport").value === "*" ? (STATE.profile.adName || "AD Nghĩa") : document.getElementById("adReport").value;
       const year = Number(document.getElementById("planYear").value) || 2026;
@@ -873,7 +905,6 @@
       const tvvVal = document.getElementById("tvv").value;
       const term = document.getElementById("searchInput").value.trim().toLowerCase();
 
-      // Lọc danh sách nhân sự được phép xem chi tiết
       const scopedAgents = STATE.roster.filter(a => {
         if (!canSeeAgentDetail(a)) return false;
         if (adVal !== "*" && a.ad !== adVal) return false;
@@ -921,13 +952,12 @@
       document.getElementById("scopeNotice").textContent =
         p.role === "TVV"
           ? `Bạn đang xem số liệu cá nhân của ${p.name} (${p.maTv}). Bảng xếp hạng TOP 10 bên dưới mở công khai 3 cấp Phòng / Ban / Nhóm để bạn theo dõi thi đua.`
-          : `Phạm vi hiển thị chi tiết: ${roleNames[p.role] || p.role}${p.ban ? " · " + p.ban : ""}${p.nhom ? " · " + p.nhom : ""}.`;
+          : `Phạm vi hiển thị chi tiết: ${roleNames[p.role] || p.role}${p.ban ? " · " + p.ban : ""}${p.nhom ? " · " + p.nhom : ""}. Nạp/cập nhật file nằm trong nút ⚙️ Cài đặt.`;
 
       renderTop10();
       renderPlanSection();
       renderRewardsTable(scopedAgents, ym);
 
-      // Bảng kết quả chi tiết
       const detailRows = scopedAgents.map(a => {
         const rows = sales.filter(s => s.agent === a.code);
         return {
@@ -971,13 +1001,16 @@
       ` : `<div class="empty">Không có dữ liệu trong phạm vi lọc hiện tại.</div>`;
     }
 
-    // =========================================================================
-    // 8. SỰ KIỆN GIAO DIỆN & ĐĂNG NHẬP
-    // =========================================================================
-    document.getElementById("toggleUploads").addEventListener("click", () => {
-      const panel = document.getElementById("uploadsPanel");
-      const collapsed = panel.classList.toggle("collapsed");
-      document.getElementById("toggleUploads").textContent = collapsed ? "Hiện khu vực nạp file" : "Ẩn khu vực nạp file";
+    // Mở / đóng hộp thoại Cài đặt (chỉ AD & Thư ký)
+    document.getElementById("openSettings").addEventListener("click", () => {
+      if (!["AD", "THU_KY"].includes(STATE.profile.role)) return;
+      document.getElementById("settingsModal").classList.add("open");
+    });
+    document.getElementById("closeSettings").addEventListener("click", () => {
+      document.getElementById("settingsModal").classList.remove("open");
+    });
+    document.getElementById("settingsModal").addEventListener("click", e => {
+      if (e.target.id === "settingsModal") e.currentTarget.classList.remove("open");
     });
 
     document.getElementById("togglePlan").addEventListener("click", () => {
@@ -1003,7 +1036,6 @@
     });
     document.getElementById("searchInput").addEventListener("input", renderAll);
 
-    // Chế độ xem thử nhanh 4 vai trò (AD / TB / TN / TVV)
     document.querySelectorAll("[data-demo-role]").forEach(btn => {
       btn.addEventListener("click", async () => {
         const r = btn.dataset.demoRole;
@@ -1026,7 +1058,7 @@
       e.preventDefault();
       const errEl = document.getElementById("loginError");
       if (!auth) {
-        errEl.textContent = "Chưa điền FIREBASE_CONFIG. Anh bấm các nút 'Xem vai trò...' bên dưới để trải nghiệm ngay hoặc dán Config từ dự án Lịch hoạt động vào code.";
+        errEl.textContent = "Chưa điền FIREBASE_CONFIG. Anh bấm các nút vai trò bên dưới để trải nghiệm ngay hoặc dán Config từ dự án Lịch hoạt động vào code.";
         return;
       }
       errEl.textContent = "Đang đăng nhập...";
