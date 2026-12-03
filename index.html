@@ -47,13 +47,6 @@
     }
     .auth-btn:hover { background: #0e468a; }
     .auth-err { margin-top: 10px; font-size: 12px; color: var(--red); min-height: 18px; }
-    .auth-demo { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #e2e8f0; font-size: 11px; color: var(--muted); }
-    .demo-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .demo-pill {
-      border: 1px solid #cbd7e3; background: #f8fafc; color: var(--navy); border-radius: 6px;
-      padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
-    }
-    .demo-pill:hover { background: #eaf2fb; border-color: #7eaee0; }
 
     /* Header */
     .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -93,7 +86,7 @@
     .section-head p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
     .section-body { padding: 14px 16px; }
 
-    /* Modal / Drawer Cài đặt cho AD & Thư ký */
+    /* Modal Cài đặt cho AD & Thư ký */
     .settings-backdrop {
       position: fixed; inset: 0; z-index: 9500; background: rgba(19, 46, 73, 0.48);
       display: none; align-items: center; justify-content: center; padding: 16px;
@@ -203,7 +196,7 @@
 </head>
 <body>
 
-  <!-- Màn hình đăng nhập -->
+  <!-- Màn hình đăng nhập chuẩn Firebase Auth (dùng chung project lichhoatdongbvntsl) -->
   <div class="auth-gate" id="authGate">
     <form class="auth-card" id="loginForm">
       <div class="auth-brand">Bảo Việt Nhân Thọ Sơn La · PTKD 3</div>
@@ -211,23 +204,14 @@
       <p>Đăng nhập bằng tài khoản dùng chung với hệ thống Lịch hoạt động.</p>
       <div class="auth-field">
         <label for="loginEmail">Email / Tài khoản</label>
-        <input id="loginEmail" type="email" required placeholder="ví dụ: nghia.ad@baoviet.com.vn">
+        <input id="loginEmail" type="email" autocomplete="username" required placeholder="Nhập email tài khoản">
       </div>
       <div class="auth-field">
         <label for="loginPassword">Mật khẩu</label>
-        <input id="loginPassword" type="password" required placeholder="••••••••">
+        <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="••••••••">
       </div>
       <button type="submit" class="auth-btn">Đăng nhập hệ thống</button>
       <div class="auth-err" id="loginError"></div>
-      <div class="auth-demo">
-        <strong>Xem thử nhanh phân quyền:</strong>
-        <div class="demo-pills">
-          <button type="button" class="demo-pill" data-demo-role="AD">Vai trò AD</button>
-          <button type="button" class="demo-pill" data-demo-role="TB">Trưởng Ban</button>
-          <button type="button" class="demo-pill" data-demo-role="TN">Trưởng Nhóm</button>
-          <button type="button" class="demo-pill" data-demo-role="TVV">TVV</button>
-        </div>
-      </div>
     </form>
   </div>
 
@@ -237,7 +221,7 @@
       <div class="settings-head">
         <div>
           <h3 id="settingsTitle">⚙️ Cài đặt &amp; Đồng bộ dữ liệu (APM01 · KPI04 · BC02)</h3>
-          <div style="font-size:11px;color:var(--muted);">Lưu lâu dài trên Cloud Firestore (dùng chung project với Web Lịch hoạt động)</div>
+          <div style="font-size:11px;color:var(--muted);">Lưu lâu dài trên Cloud Firestore (dùng chung project lichhoatdongbvntsl)</div>
         </div>
         <button type="button" class="btn-outline" id="closeSettings">Đóng</button>
       </div>
@@ -311,7 +295,7 @@
     <!-- 4 Thẻ chỉ số tổng quan theo đúng quyền -->
     <section class="cards" id="kpiCards"></section>
 
-    <!-- BẢNG XẾP HẠNG TOP 10 (3 CẤP: PHÒNG / BAN / NHÓM - TẤT CẢ CẤP ĐỀU XEM ĐƯỢC) -->
+    <!-- BẢNG XẾP HẠNG TOP 10 (3 CẤP: PHÒNG / BAN / NHÓM - MỞ CHO TẤT CẢ CẤP) -->
     <section class="section" id="top10Section">
       <div class="section-head">
         <div>
@@ -390,22 +374,19 @@
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    const FIREBASE_CONFIG = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT_ID.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+    const firebaseConfig = {
+      apiKey: "AIzaSyAsba2NY5OU-on1rRt7NzzRJG6kj3Tx9UQ",
+      authDomain: "lichhoatdongbvntsl.firebaseapp.com",
+      projectId: "lichhoatdongbvntsl",
+      storageBucket: "lichhoatdongbvntsl.firebasestorage.app",
+      messagingSenderId: "145505283323",
+      appId: "1:145505283323:web:e7decf27ed83598dc8945e",
+      measurementId: "G-LKWY6DG22V"
     };
 
-    const isFirebaseConfigured = FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY";
-    let auth = null, db = null;
-    if (isFirebaseConfigured) {
-      const app = initializeApp(FIREBASE_CONFIG);
-      auth = getAuth(app);
-      db = getFirestore(app);
-    }
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
     const SAMPLE_ROSTER = [
       { code: "SL00101", name: "Nguyễn Văn An", ad: "AD Nghĩa", ban: "Ban Tây Bắc Khởi Nguyên", group: "Nhóm Lộc Phát", status: "Hoạt động", startDate: "2024-03-15" },
@@ -432,7 +413,7 @@
       bc02Months: { "2026-12": SAMPLE_SALES.filter(x => x.date.startsWith("2026-12")) },
       adPlans: { "AD Nghĩa_2026": [600,650,700,720,750,800,780,820,850,900,950,1100].map(v => v * 1000000) },
       metaInfo: { apm: "", kpi: "", bc02: "" },
-      profile: { role: "AD", name: "AD Nguyễn Trọng Nghĩa", adName: "AD Nghĩa", ban: "", nhom: "", maTv: "" },
+      profile: { role: "TVV", name: "", email: "", adName: "", ban: "", nhom: "", maTv: "" },
       top10Level: "PHONG"
     };
 
@@ -444,19 +425,6 @@
       return `Tháng ${Number(m)}/${y}`;
     };
 
-    async function saveCloudDoc(docId, data) {
-      if (!["AD", "THU_KY"].includes(STATE.profile.role)) return;
-      if (!db) {
-        localStorage.setItem("bv_cloud_" + docId, JSON.stringify(data));
-        return;
-      }
-      await setDoc(doc(db, "kpi_store", docId), {
-        ...data,
-        updatedAt: serverTimestamp(),
-        updatedBy: STATE.profile.email || STATE.profile.name || ""
-      }, { merge: true });
-    }
-
     function formatTs(ts) {
       if (!ts) return "";
       const d = ts.toDate ? ts.toDate() : new Date(ts);
@@ -464,29 +432,34 @@
       return d.toLocaleString("vi-VN");
     }
 
-    async function loadCloudData() {
-      if (!db) {
-        const apm = JSON.parse(localStorage.getItem("bv_cloud_apm01") || "null");
-        const kpi = JSON.parse(localStorage.getItem("bv_cloud_kpi_months") || "null");
-        const bc02 = JSON.parse(localStorage.getItem("bv_cloud_bc02_months") || "null");
-        const plans = JSON.parse(localStorage.getItem("bv_cloud_ad_plans") || "null");
-        if (apm?.roster?.length) {
-          STATE.roster = apm.roster;
-          STATE.metaInfo.apm = `${apm.fileName || "Dữ liệu lưu"} (${apm.roster.length} TVV)`;
-        }
-        if (kpi?.months) {
-          STATE.kpiMonths = kpi.months;
-          STATE.metaInfo.kpi = `${kpi.fileName || "Dữ liệu lưu"} (${Object.keys(kpi.months).length} tháng)`;
-        }
-        if (bc02?.months) {
-          STATE.bc02Months = bc02.months;
-          STATE.metaInfo.bc02 = `${bc02.fileName || "Dữ liệu lưu"}`;
-        }
-        if (plans?.plans) STATE.adPlans = plans.plans;
-        updateSyncLabels();
-        return;
-      }
+    async function saveCloudDoc(docId, data) {
+      if (!["AD", "THU_KY"].includes(STATE.profile.role)) return;
+      await setDoc(doc(db, "kpi_store", docId), {
+        ...data,
+        updatedAt: serverTimestamp(),
+        updatedBy: STATE.profile.email || STATE.profile.name || ""
+      }, { merge: true });
+    }
 
+    async function loadUserProfile(user) {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      let data = snap.exists() ? snap.data() : null;
+      if (!data && user.email) {
+        const byEmailSnap = await getDoc(doc(db, "users", user.email.toLowerCase()));
+        if (byEmailSnap.exists()) data = byEmailSnap.data();
+      }
+      STATE.profile = {
+        role: (data?.role || "TVV").toUpperCase(),
+        name: data?.name || data?.hoTen || user.displayName || user.email,
+        email: user.email,
+        adName: data?.adName || data?.ad || "AD Nghĩa",
+        ban: data?.ban || "",
+        nhom: data?.nhom || data?.group || "",
+        maTv: data?.maTv || data?.code || ""
+      };
+    }
+
+    async function loadCloudData() {
       const [sApm, sKpi, sBc02, sPlans] = await Promise.all([
         getDoc(doc(db, "kpi_store", "apm01")),
         getDoc(doc(db, "kpi_store", "kpi_months")),
@@ -518,8 +491,8 @@
 
       const parts = [STATE.metaInfo.apm, STATE.metaInfo.kpi, STATE.metaInfo.bc02].filter(Boolean);
       document.getElementById("cloudSyncSummary").textContent = parts.length
-        ? "Dữ liệu đang lưu lâu dài trên Cloud: " + parts.join(" | ")
-        : "Chưa có file mới nào nạp đè; hệ thống đang dùng bộ dữ liệu khởi tạo và sẵn sàng lưu lâu dài khi anh nạp file trong Cài đặt.";
+        ? "Dữ liệu đang lưu lâu dài trên Cloud Firestore: " + parts.join(" | ")
+        : "Chưa có file mới nạp đè; hệ thống đang dùng bộ dữ liệu khởi tạo và tự động lưu lâu dài lên Cloud Firestore khi AD/Thư ký nạp file.";
     }
 
     function parseDateStr(v) {
@@ -948,11 +921,11 @@
 
       const p = STATE.profile;
       const roleNames = { AD: "AD Quản lý khu vực", THU_KY: "Thư ký kinh doanh", TB: "Trưởng Ban", TN: "Trưởng Nhóm", TVV: "Tư vấn viên" };
-      document.getElementById("userRoleBadge").textContent = `${p.name || p.email || "Tài khoản"} · ${roleNames[p.role] || p.role}`;
+      document.getElementById("userRoleBadge").textContent = `${p.name || p.email} · ${roleNames[p.role] || p.role}`;
       document.getElementById("scopeNotice").textContent =
         p.role === "TVV"
-          ? `Bạn đang xem số liệu cá nhân của ${p.name} (${p.maTv}). Bảng xếp hạng TOP 10 bên dưới mở công khai 3 cấp Phòng / Ban / Nhóm để bạn theo dõi thi đua.`
-          : `Phạm vi hiển thị chi tiết: ${roleNames[p.role] || p.role}${p.ban ? " · " + p.ban : ""}${p.nhom ? " · " + p.nhom : ""}. Nạp/cập nhật file nằm trong nút ⚙️ Cài đặt.`;
+          ? `Bạn đang xem số liệu cá nhân của ${p.name}${p.maTv ? " (" + p.maTv + ")" : ""}. Bảng xếp hạng TOP 10 bên dưới mở công khai 3 cấp Phòng / Ban / Nhóm để bạn theo dõi thi đua.`
+          : `Phạm vi hiển thị chi tiết: ${roleNames[p.role] || p.role}${p.ban ? " · " + p.ban : ""}${p.nhom ? " · " + p.nhom : ""}. Cập nhật APM01 / KPI04 / BC02 nằm trong nút ⚙️ Cài đặt.`;
 
       renderTop10();
       renderPlanSection();
@@ -1001,7 +974,6 @@
       ` : `<div class="empty">Không có dữ liệu trong phạm vi lọc hiện tại.</div>`;
     }
 
-    // Mở / đóng hộp thoại Cài đặt (chỉ AD & Thư ký)
     document.getElementById("openSettings").addEventListener("click", () => {
       if (!["AD", "THU_KY"].includes(STATE.profile.role)) return;
       document.getElementById("settingsModal").classList.add("open");
@@ -1036,31 +1008,9 @@
     });
     document.getElementById("searchInput").addEventListener("input", renderAll);
 
-    document.querySelectorAll("[data-demo-role]").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        const r = btn.dataset.demoRole;
-        const demos = {
-          AD: { role: "AD", name: "AD Nguyễn Trọng Nghĩa", adName: "AD Nghĩa", ban: "", nhom: "", maTv: "" },
-          TB: { role: "TB", name: "Trưởng Ban TBKN", adName: "AD Nghĩa", ban: "Ban Tây Bắc Khởi Nguyên", nhom: "", maTv: "" },
-          TN: { role: "TN", name: "Trưởng Nhóm Lộc Phát", adName: "AD Nghĩa", ban: "Ban Tây Bắc Khởi Nguyên", nhom: "Nhóm Lộc Phát", maTv: "" },
-          TVV: { role: "TVV", name: "Trần Thị Bình", adName: "AD Nghĩa", ban: "Ban Tây Bắc Khởi Nguyên", nhom: "Nhóm Lộc Phát", maTv: "SL00102" }
-        };
-        STATE.profile = demos[r];
-        await loadCloudData();
-        document.getElementById("authGate").style.display = "none";
-        document.getElementById("appMain").hidden = false;
-        initFilters();
-        renderAll();
-      });
-    });
-
     document.getElementById("loginForm").addEventListener("submit", async e => {
       e.preventDefault();
       const errEl = document.getElementById("loginError");
-      if (!auth) {
-        errEl.textContent = "Chưa điền FIREBASE_CONFIG. Anh bấm các nút vai trò bên dưới để trải nghiệm ngay hoặc dán Config từ dự án Lịch hoạt động vào code.";
-        return;
-      }
       errEl.textContent = "Đang đăng nhập...";
       try {
         await signInWithEmailAndPassword(auth, document.getElementById("loginEmail").value.trim(), document.getElementById("loginPassword").value);
@@ -1071,29 +1021,22 @@
     });
 
     document.getElementById("btnLogout").addEventListener("click", async () => {
-      if (auth && auth.currentUser) await signOut(auth);
-      document.getElementById("appMain").hidden = true;
-      document.getElementById("authGate").style.display = "flex";
+      await signOut(auth);
     });
 
-    if (auth) {
-      onAuthStateChanged(auth, async user => {
-        if (!user) {
-          document.getElementById("appMain").hidden = true;
-          document.getElementById("authGate").style.display = "flex";
-          return;
-        }
-        const snap = await getDoc(doc(db, "users", user.uid));
-        STATE.profile = snap.exists()
-          ? { email: user.email, ...snap.data() }
-          : { role: "TVV", email: user.email, name: user.email };
-        await loadCloudData();
-        document.getElementById("authGate").style.display = "none";
-        document.getElementById("appMain").hidden = false;
-        initFilters();
-        renderAll();
-      });
-    }
+    onAuthStateChanged(auth, async user => {
+      if (!user) {
+        document.getElementById("appMain").hidden = true;
+        document.getElementById("authGate").style.display = "flex";
+        return;
+      }
+      await loadUserProfile(user);
+      await loadCloudData();
+      document.getElementById("authGate").style.display = "none";
+      document.getElementById("appMain").hidden = false;
+      initFilters();
+      renderAll();
+    });
   </script>
 </body>
 </html>
